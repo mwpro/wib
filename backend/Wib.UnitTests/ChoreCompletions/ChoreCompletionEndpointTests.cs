@@ -91,6 +91,37 @@ public class ChoreCompletionEndpointTests : IClassFixture<WibWebApplicationFacto
     }
 
     [Fact]
+    public async Task GetChoreCompletions_ShouldIncludeOutcomeSoTheBonusIsExplained()
+    {
+        // Arrange
+        var client = _factory.CreateAuthenticatedClient();
+        var member = await _factory.Seed(A.Member().Build());
+        var createdAt = new DateTime(2026, 5, 1, 10, 0, 0, DateTimeKind.Utc);
+        var chore = A.Chore().WithPoints(1).WithCadenceDays(7).CreatedAt(createdAt).Build();
+        chore.Complete(member, new DateTime(2026, 5, 8, 10, 0, 0, DateTimeKind.Utc));  // day 7 -> W terminie
+        chore.Complete(member, new DateTime(2026, 5, 10, 10, 0, 0, DateTimeKind.Utc)); // day 2 -> Przed czasem
+        await _factory.Seed(chore);
+
+        // Act
+        var body = await client.GetFromJsonAsync<ChoreCompletionsResponse>(
+            "/api/chore-completions/2026/5?page=1&pageSize=100", _jsonOptions);
+
+        // Assert
+        var ours = body!.Items.Where(i => i.ChoreId == chore.Id).ToList();
+        ours.Should().SatisfyRespectively(
+            early =>
+            {
+                early.UrgencyAtCompletion.Should().Be("Fresh");
+                early.PointsAwarded.Should().Be(1);
+            },
+            onTime =>
+            {
+                onTime.UrgencyAtCompletion.Should().Be("DueSoon");
+                onTime.PointsAwarded.Should().Be(2);
+            });
+    }
+
+    [Fact]
     public async Task GetChoreCompletions_Pagination_ShouldWorkCorrectly()
     {
         // Arrange

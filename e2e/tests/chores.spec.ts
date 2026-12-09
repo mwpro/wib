@@ -47,6 +47,29 @@ test.describe('Chores Backlog UI Tests', () => {
     await expect(app.points(2)).toBeVisible()
   })
 
+  test('on-time bonus: completing a Due Soon chore earns +1, shows it on the card and explains it in the activity stream', async ({ app, backlog, household, scoreboard, page }) => {
+    await household.chore({ title: 'Podlewanie kwiatów', cadenceDays: 7, createdDaysAgo: 7 })
+
+    await app.goto()
+    const chore = backlog.chore('Podlewanie kwiatów')
+    await expect(chore.text('Wkrótce')).toBeVisible()
+
+    await chore.complete()
+    await expect(chore.doneButton).toBeDisabled()
+    await expect(chore.doneButton).toHaveText(/\+2 pkt/)
+    await expect(app.points(2)).toBeVisible()
+
+    await app.openTab('Kto jest lepszy?')
+    await expect(scoreboard.activityStream).toContainText('Podlewanie kwiatów (+2 pkt · w terminie)')
+
+    // The awarded points live only in this browser: after a reload the locked card just says "Zrobione".
+    await page.reload()
+    await app.openTab('Zadania')
+    await expect(chore.doneButton).toBeDisabled()
+    await expect(chore.doneButton).toHaveText('Zrobione')
+    await expect(chore.text('zrobione dzisiaj')).toBeVisible()
+  })
+
   test('unscheduled chore shows real last-done day and stays locked after completion and reload', async ({ app, backlog, household, page }) => {
     const ewa = await household.member({ name: 'Ewa' })
     await household.chore({ title: 'Śmieci', createdDaysAgo: 3, completions: [{ by: ewa, daysSincePrevious: 0 }] })

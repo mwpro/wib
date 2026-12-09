@@ -14,6 +14,7 @@ public record ChoreResponse(
     string Urgency,
     double? UrgencyRatio,
     int? DaysSinceLastDone,
+    int PointsIfDoneNow,
     DateTime CreatedAt,
     DateTime? UpdatedAt
 )
@@ -43,6 +44,7 @@ public record ChoreResponse(
             freshness.Urgency.ToString(),
             freshness.UrgencyRatio,
             freshness.DaysSinceLastDone,
+            chore.PointsFor(freshness.Urgency),
             chore.CreatedAt,
             chore.UpdatedAt
         );

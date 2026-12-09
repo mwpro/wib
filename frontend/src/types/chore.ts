@@ -15,6 +15,8 @@ export interface ChoreResponse {
   urgency: FreshnessUrgency
   urgencyRatio?: number | null
   daysSinceLastDone?: number | null
+  /** Points a completion right now would earn: the chore's points, plus the on-time bonus when it is Due Soon. */
+  pointsIfDoneNow: number
   createdAt: string
   updatedAt?: string | null
 }

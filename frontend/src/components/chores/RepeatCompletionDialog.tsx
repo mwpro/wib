@@ -33,7 +33,7 @@ export function RepeatCompletionDialog({
               <strong className="text-stone-950 dark:text-white font-semibold">{chore.title}</strong>{' '}
               jest już dziś odhaczone. Zapisać kolejne wykonanie? Otrzymasz{' '}
               <strong className="text-emerald-700 dark:text-emerald-400 font-bold">
-                +{chore.points} pkt
+                +{chore.pointsIfDoneNow} pkt
               </strong>
               .
             </Dialog.Description>

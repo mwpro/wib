@@ -1,3 +1,5 @@
+import type { FreshnessUrgency } from './chore'
+
 export interface ChoreCompletionItem {
   id: number
   choreId: number
@@ -6,6 +8,7 @@ export interface ChoreCompletionItem {
   memberName: string
   pointsAwarded: number
   completedAt: string
+  urgencyAtCompletion: FreshnessUrgency
 }
 
 export interface ChoreCompletionsResponse {

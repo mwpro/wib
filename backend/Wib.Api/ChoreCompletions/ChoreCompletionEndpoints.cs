@@ -51,7 +51,8 @@ public static class ChoreCompletionEndpoints
                     cc.CompletedByMemberId,
                     cc.CompletedByMember.Name,
                     cc.PointsAwarded,
-                    cc.CompletedAt
+                    cc.CompletedAt,
+                    cc.UrgencyAtCompletion.ToString()
                 ))
                 .ToListAsync(cancellationToken);
 
