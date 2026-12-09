@@ -18,12 +18,19 @@ export const queryKeys = {
     year === undefined
       ? (['chore-activity'] as const)
       : (['chore-activity', year, month, pageSize] as const),
+  awardedPoints: () => ['awarded-points'] as const,
   choreHistory: (choreId: number | null) => ['chore-history', choreId] as const,
   choreHistoryItems: (choreId: number | null) => ['chore-history', choreId, 'items'] as const,
   choreHistorySummary: (choreId: number | null) => ['chore-history', choreId, 'summary'] as const,
 }
 
 export type Rollback = () => void
+
+/**
+ * Points this browser saw awarded for a chore's latest completion, keyed by chore id. Client-only: it is lost on reload,
+ * and an entry only counts while its `lastCompletedAt` matches the chore's, so a completion made elsewhere hides it.
+ */
+export type AwardedPoints = Record<number, { lastCompletedAt: string; points: number }>
 
 async function snapshot<T>(queryClient: QueryClient, key: QueryKey) {
   await queryClient.cancelQueries({ queryKey: key })
@@ -33,14 +40,15 @@ async function snapshot<T>(queryClient: QueryClient, key: QueryKey) {
   }
 }
 
-function markFreshlyCompleted(chore: ChoreResponse): ChoreResponse {
+function markFreshlyCompleted(chore: ChoreResponse, completedAt: string): ChoreResponse {
   const isScheduled = chore.cadenceDays != null && chore.cadenceDays > 0
   return {
     ...chore,
     urgency: isScheduled ? 'Fresh' : 'Unscheduled',
     urgencyRatio: isScheduled ? 0 : null,
     daysSinceLastDone: 0,
-    lastCompletedAt: new Date().toISOString(),
+    pointsIfDoneNow: chore.points,
+    lastCompletedAt: completedAt,
   }
 }
 
@@ -54,27 +62,39 @@ export function useQueryCache() {
       old ? { ...old, walletBalance: balance(old.walletBalance) } : old
     )
 
+  const recordAwardedPoints = (choreId: number, lastCompletedAt: string, points: number) =>
+    queryClient.setQueryData<AwardedPoints>(queryKeys.awardedPoints(), (old) => ({
+      ...old,
+      [choreId]: { lastCompletedAt, points },
+    }))
+
   const invalidate = (...keys: QueryKey[]) =>
     keys.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }))
 
   return {
+    /** `points` is the expected award, the chore's `pointsIfDoneNow`; the API's answer replaces it. */
     async choreCompletionStarted(choreId: number, points: number): Promise<Rollback> {
       const restoreChores = await snapshot<ChoreResponse[]>(queryClient, queryKeys.chores())
       const restoreMember = await snapshot<Member | null>(queryClient, memberKey)
+      const restoreAwarded = await snapshot<AwardedPoints>(queryClient, queryKeys.awardedPoints())
+      const completedAt = new Date().toISOString()
       queryClient.setQueryData<ChoreResponse[]>(queryKeys.chores(), (old) =>
-        old?.map((c) => (c.id === choreId ? markFreshlyCompleted(c) : c))
+        old?.map((c) => (c.id === choreId ? markFreshlyCompleted(c, completedAt) : c))
       )
+      recordAwardedPoints(choreId, completedAt, points)
       updateWallet((current) => current + points)
       return () => {
         restoreChores()
         restoreMember()
+        restoreAwarded()
       }
     },
 
-    choreCompletionRecorded({ chore, memberWalletBalance }: CompleteChoreResponse) {
+    choreCompletionRecorded({ chore, memberWalletBalance, pointsAwarded }: CompleteChoreResponse) {
       queryClient.setQueryData<ChoreResponse[]>(queryKeys.chores(), (old) =>
         old ? old.map((c) => (c.id === chore.id ? chore : c)) : [chore]
       )
+      if (chore.lastCompletedAt) recordAwardedPoints(chore.id, chore.lastCompletedAt, pointsAwarded)
       updateWallet(() => memberWalletBalance)
       invalidate(
         queryKeys.scoreboard(),

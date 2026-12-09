@@ -87,7 +87,11 @@ export function ActivityStream({ year, month }: ActivityStreamProps) {
                       {item.choreTitle}
                     </span>{' '}
                     <span className="text-emerald-600 dark:text-emerald-400 font-semibold whitespace-nowrap">
-                      (+{item.pointsAwarded} pkt)
+                      (+{item.pointsAwarded} pkt
+                      {item.urgencyAtCompletion === 'DueSoon' && (
+                        <span data-testid="activity-on-time"> · w terminie</span>
+                      )}
+                      )
                     </span>
                   </p>
                   <span className="text-[11px] text-stone-400 dark:text-stone-500 pt-0.5">

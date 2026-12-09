@@ -6,6 +6,8 @@ import type { ChoreResponse, FreshnessUrgency } from '../../types/chore'
 
 interface ChoreCardProps {
   chore: ChoreResponse
+  /** Points awarded for the latest completion, when this browser knows them; a locked card falls back to "Zrobione". */
+  awardedPoints?: number
   onComplete: (choreId: number, points: number) => void
   isCompleting?: boolean
   onEdit: (chore: ChoreResponse) => void
@@ -37,6 +39,7 @@ const URGENCY_STYLES: Record<
 
 export function ChoreCard({
   chore,
+  awardedPoints,
   onComplete,
   isCompleting = false,
   onEdit,
@@ -63,9 +66,12 @@ export function ChoreCard({
     }
   }, [menuOpen])
 
+  const doneText = awardedPoints === undefined ? 'Zrobione' : `+${awardedPoints} pkt`
+  const doneLabel = awardedPoints === undefined ? 'Ukończono' : `Ukończono (+${awardedPoints} pkt)`
+
   const handleComplete = () => {
     if (isCompleting || isDone) return
-    onComplete(chore.id, chore.points)
+    onComplete(chore.id, chore.pointsIfDoneNow)
   }
 
   // Formatting cadence text
@@ -112,7 +118,7 @@ export function ChoreCard({
             type="button"
             onClick={handleComplete}
             disabled={isCompleting || isDone}
-            aria-label={isDone ? `Ukończono (+${chore.points} pkt)` : 'Zrobione!'}
+            aria-label={isDone ? doneLabel : 'Zrobione!'}
             className={`h-8 w-[92px] rounded-l-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all duration-150 ${
               isDone
                 ? 'bg-stone-100 dark:bg-stone-800 text-emerald-800 dark:text-emerald-400 border border-stone-200 dark:border-stone-700 border-r-0 cursor-default font-semibold'
@@ -120,7 +126,7 @@ export function ChoreCard({
             }`}
           >
             <Check className="h-3.5 w-3.5 stroke-[3]" />
-            <span className="whitespace-nowrap">{isDone ? `+${chore.points} pkt` : 'Zrobione!'}</span>
+            <span className="whitespace-nowrap">{isDone ? doneText : 'Zrobione!'}</span>
           </button>
 
           {/* Chevron Dropdown Trigger */}
