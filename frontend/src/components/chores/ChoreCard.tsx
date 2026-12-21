@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Check, Clock, ChevronDown, Edit2, History, Trash2 } from 'lucide-react'
 import { ChoreBadge } from './ChoreBadge'
 import { TagChip } from './TagChip'
-import type { ChoreResponse, FreshnessUrgency } from '../../types/chore'
+import { Urgency, type ChoreResponse, type FreshnessUrgency } from '../../types/chore'
 
 interface ChoreCardProps {
   chore: ChoreResponse
@@ -20,19 +20,19 @@ const URGENCY_STYLES: Record<
   FreshnessUrgency,
   { border: string }
 > = {
-  Fresh: {
+  [Urgency.Fresh]: {
     border: 'border-l-emerald-500',
   },
-  DueSoon: {
+  [Urgency.DueSoon]: {
     border: 'border-l-amber-500',
   },
-  Overdue: {
+  [Urgency.Overdue]: {
     border: 'border-l-orange-500',
   },
-  Neglected: {
+  [Urgency.Neglected]: {
     border: 'border-l-rose-500',
   },
-  Unscheduled: {
+  [Urgency.Unscheduled]: {
     border: 'border-l-stone-300 dark:border-l-stone-600',
   },
 }
@@ -92,7 +92,7 @@ export function ChoreCard({
     }
   }
 
-  const urgencyStyle = URGENCY_STYLES[chore.urgency] || URGENCY_STYLES.Unscheduled
+  const urgencyStyle = URGENCY_STYLES[chore.urgency] || URGENCY_STYLES[Urgency.Unscheduled]
 
   // Description first-line extraction and expandability check
   const descriptionLines = chore.description ? chore.description.split(/\r?\n/) : []

@@ -1,6 +1,6 @@
 import { useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { useAuth } from '../auth/useAuth'
-import type { ChoreResponse, CompleteChoreResponse } from '../types/chore'
+import { Urgency, type ChoreResponse, type CompleteChoreResponse } from '../types/chore'
 import type { Member } from '../types/member'
 import type { BuyRewardResponse } from '../types/store'
 
@@ -44,7 +44,7 @@ function markFreshlyCompleted(chore: ChoreResponse, completedAt: string): ChoreR
   const isScheduled = chore.cadenceDays != null && chore.cadenceDays > 0
   return {
     ...chore,
-    urgency: isScheduled ? 'Fresh' : 'Unscheduled',
+    urgency: isScheduled ? Urgency.Fresh : Urgency.Unscheduled,
     urgencyRatio: isScheduled ? 0 : null,
     daysSinceLastDone: 0,
     pointsIfDoneNow: chore.points,

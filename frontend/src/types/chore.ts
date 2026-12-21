@@ -1,7 +1,16 @@
-export type FreshnessUrgency = 'Fresh' | 'DueSoon' | 'Overdue' | 'Neglected' | 'Unscheduled'
+/** Urgency bands as the API names them. Use these instead of string literals. */
+export const Urgency = {
+  Fresh: 'Fresh',
+  DueSoon: 'DueSoon',
+  Overdue: 'Overdue',
+  Neglected: 'Neglected',
+  Unscheduled: 'Unscheduled',
+} as const
+
+export type FreshnessUrgency = (typeof Urgency)[keyof typeof Urgency]
 
 /** A completion outcome that was judged against a cadence. */
-export type JudgedOutcome = Exclude<FreshnessUrgency, 'Unscheduled'>
+export type JudgedOutcome = Exclude<FreshnessUrgency, typeof Urgency.Unscheduled>
 
 export interface ChoreResponse {
   id: number
