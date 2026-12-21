@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, AlertCircle, RefreshCw, CheckSquare, Inbox } from 'lucide-react'
 import {
+  useAwardedPoints,
   useChores,
   useCompleteChore,
   useCreateChore,
@@ -15,11 +16,22 @@ import { ChoreFormModal, type InitialChoreValues } from '../chores/ChoreFormModa
 import { DeleteChoreDialog } from '../chores/DeleteChoreDialog'
 import { RepeatCompletionDialog } from '../chores/RepeatCompletionDialog'
 import { ChoreHistoryModal } from '../chores/ChoreHistoryModal'
+import type { AwardedPoints } from '../../hooks/queryCache'
 import type { ChoreResponse, CreateChoreRequest, UpdateChoreRequest } from '../../types/chore'
+
+/** The points shown on a locked card, known only if this browser recorded the chore's latest completion. */
+function awardedPointsFor(chore: ChoreResponse, awarded: AwardedPoints): number | undefined {
+  const entry = awarded[chore.id]
+  // Compared as instants: a refetch reads the time back from the database at lower precision than the API first sent.
+  const sameCompletion =
+    entry && chore.lastCompletedAt && Date.parse(entry.lastCompletedAt) === Date.parse(chore.lastCompletedAt)
+  return sameCompletion ? entry.points : undefined
+}
 
 export function ChoresTab() {
   const { data: chores = [], isLoading, isError, error, refetch } = useChores()
   const completeMutation = useCompleteChore()
+  const awardedPoints = useAwardedPoints()
   const createMutation = useCreateChore()
   const updateMutation = useUpdateChore()
   const deleteMutation = useDeleteChore()
@@ -29,7 +41,7 @@ export function ChoresTab() {
     deleteMutation.mutateAsync(chore.id)
   )
   const repeatCompletion = useConfirmedAction((chore: ChoreResponse) =>
-    completeMutation.mutateAsync({ choreId: chore.id, points: chore.points })
+    completeMutation.mutateAsync({ choreId: chore.id, points: chore.pointsIfDoneNow })
   )
 
   // Modal states
@@ -193,6 +205,7 @@ export function ChoresTab() {
                 <ChoreCard
                   key={chore.id}
                   chore={chore}
+                  awardedPoints={awardedPointsFor(chore, awardedPoints)}
                   onComplete={handleCompleteChore}
                   isCompleting={completingIds.has(chore.id)}
                   onEdit={handleOpenEdit}

@@ -26,6 +26,9 @@ public class Chore
     public const int TitleMaxLength = 255;
     public const int DescriptionMaxLength = 2000;
 
+    /// <summary>Extra points for a completion judged "W terminie" (Due Soon), on top of the chore's own points.</summary>
+    public const int OnTimeBonusPoints = 1;
+
     public static Result<Chore> Create(string title, string? description, int points, int? cadenceDays, DateTime nowUtc)
     {
         var validation = Validate(title, description, points, cadenceDays);
@@ -100,14 +103,23 @@ public class Chore
     {
         var outcome = FreshnessCalculator.JudgeCompletion(LastCompletedAt ?? CreatedAt, completedAtUtc, CadenceDays);
 
+        var pointsAwarded = PointsFor(outcome.Urgency);
+
         LastCompletedAt = completedAtUtc;
-        member.CreditWallet(Points);
+        member.CreditWallet(pointsAwarded);
 
         var completion = ChoreCompletion.Create(
-            Id, member.Id, Points, completedAtUtc, outcome.DaysSincePrevious, outcome.Urgency);
+            Id, member.Id, pointsAwarded, completedAtUtc, outcome.DaysSincePrevious, outcome.Urgency);
         _completions.Add(completion);
         return completion;
     }
+
+    /// <summary>
+    /// Points a completion earns when judged with <paramref name="urgency"/>: the chore's own points, plus
+    /// <see cref="OnTimeBonusPoints"/> when it lands "W terminie". Early, late and unscheduled completions earn the base points.
+    /// </summary>
+    public int PointsFor(FreshnessUrgency urgency) =>
+        urgency == FreshnessUrgency.DueSoon ? Points + OnTimeBonusPoints : Points;
 
     public void SetTags(IReadOnlyList<Tag> tags)
     {

@@ -1,6 +1,8 @@
 import { AlertCircle, History, Loader2, Sparkles } from 'lucide-react'
 import { useChoreActivity } from '../../hooks/useChoreActivity'
+import { Urgency } from '../../types/chore'
 import { formatRelativeTimePl } from '../../utils/relativeTime'
+import { earnedOnTimeBonus, OUTCOME_LABELS } from '../../utils/urgency'
 
 interface ActivityStreamProps {
   year: number
@@ -87,7 +89,14 @@ export function ActivityStream({ year, month }: ActivityStreamProps) {
                       {item.choreTitle}
                     </span>{' '}
                     <span className="text-emerald-600 dark:text-emerald-400 font-semibold whitespace-nowrap">
-                      (+{item.pointsAwarded} pkt)
+                      (+{item.pointsAwarded} pkt
+                      {earnedOnTimeBonus(item.urgencyAtCompletion) && (
+                        <span data-testid="activity-on-time">
+                          {' · '}
+                          {OUTCOME_LABELS[Urgency.DueSoon].toLowerCase()}
+                        </span>
+                      )}
+                      )
                     </span>
                   </p>
                   <span className="text-[11px] text-stone-400 dark:text-stone-500 pt-0.5">

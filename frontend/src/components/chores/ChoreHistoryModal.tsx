@@ -3,11 +3,13 @@ import { AlertCircle, History, Loader2, X } from 'lucide-react'
 import { SegmentedBar } from '../common/SegmentedBar'
 import { segmentColor } from '../common/segmentColors'
 import { useChoreHistory, useChoreHistorySummary } from '../../hooks/useChoreHistory'
-import type {
-  ChoreHistoryItem,
-  ChoreHistorySummary,
-  ChoreResponse,
-  JudgedOutcome,
+import { isJudged, OUTCOME_LABELS } from '../../utils/urgency'
+import {
+  Urgency,
+  type ChoreHistoryItem,
+  type ChoreHistorySummary,
+  type ChoreResponse,
+  type JudgedOutcome,
 } from '../../types/chore'
 
 interface ChoreHistoryModalProps {
@@ -17,27 +19,23 @@ interface ChoreHistoryModalProps {
 
 // Unlike live freshness, both "early" and "on time" are good outcomes, so both read as positive.
 // Declaration order is display order.
-const OUTCOME_CONFIG: Record<JudgedOutcome, { label: string; badgeClass: string; barClass: string }> = {
-  Fresh: {
-    label: 'Przed czasem',
+const OUTCOME_CONFIG: Record<JudgedOutcome, { badgeClass: string; barClass: string }> = {
+  [Urgency.Fresh]: {
     badgeClass:
       'bg-sky-100 text-sky-950 dark:bg-sky-950/70 dark:text-sky-200 border-sky-300 dark:border-sky-800',
     barClass: 'bg-sky-500 dark:bg-sky-400',
   },
-  DueSoon: {
-    label: 'W terminie',
+  [Urgency.DueSoon]: {
     badgeClass:
       'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
     barClass: 'bg-emerald-500 dark:bg-emerald-400',
   },
-  Overdue: {
-    label: 'Z opóźnieniem',
+  [Urgency.Overdue]: {
     badgeClass:
       'bg-orange-100 text-orange-950 dark:bg-orange-950/70 dark:text-orange-200 border-orange-300 dark:border-orange-800',
     barClass: 'bg-orange-500 dark:bg-orange-400',
   },
-  Neglected: {
-    label: 'Mocno spóźnione',
+  [Urgency.Neglected]: {
     badgeClass:
       'bg-rose-100 text-rose-950 dark:bg-rose-950/70 dark:text-rose-200 border-rose-300 dark:border-rose-800',
     barClass: 'bg-rose-500 dark:bg-rose-400',
@@ -52,7 +50,7 @@ function OutcomeBadge({ outcome }: { outcome: JudgedOutcome }) {
     <span
       className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${config.badgeClass}`}
     >
-      {config.label}
+      {OUTCOME_LABELS[outcome]}
     </span>
   )
 }
@@ -139,7 +137,7 @@ function HistorySummary({ summary }: { summary: ChoreHistorySummary }) {
         <SegmentedBar
           segments={OUTCOMES.map((outcome) => ({
             key: outcome,
-            label: OUTCOME_CONFIG[outcome].label,
+            label: OUTCOME_LABELS[outcome],
             value: summary.outcomeCounts[outcome],
             barClass: OUTCOME_CONFIG[outcome].barClass,
             dotClass: OUTCOME_CONFIG[outcome].barClass,
@@ -248,7 +246,7 @@ export function ChoreHistoryModal({ chore, onClose }: ChoreHistoryModalProps) {
                                 {item.pointsAwarded} pkt
                               </span>
                             </div>
-                            {item.urgencyAtCompletion !== 'Unscheduled' && (
+                            {isJudged(item.urgencyAtCompletion) && (
                               <span data-testid="history-row-outcome" className="shrink-0">
                                 <OutcomeBadge outcome={item.urgencyAtCompletion} />
                               </span>

@@ -7,7 +7,8 @@ public record ChoreCompletionItem(
     int MemberId,
     string MemberName,
     int PointsAwarded,
-    DateTime CompletedAt
+    DateTime CompletedAt,
+    string UrgencyAtCompletion
 );
 
 public record ChoreCompletionsResponse(

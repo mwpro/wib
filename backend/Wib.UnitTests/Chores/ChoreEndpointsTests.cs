@@ -472,6 +472,53 @@ public class ChoreEndpointsTests : IClassFixture<WibWebApplicationFactory>
     }
 
     [Fact]
+    public async Task GetChores_ShouldReportPointsIfDoneNow_WithOnTimeBonusOnlyWhenDueSoon()
+    {
+        // Arrange
+        var client = _factory.CreateAuthenticatedClient();
+        var now = DateTime.UtcNow;
+        var seedMember = await _factory.Seed(A.Member().Build());
+
+        var freshChore = A.Chore().WithPoints(2).WithCadenceDays(7).Build();
+        var dueSoonChore = A.Chore().WithPoints(2).WithCadenceDays(7).Build();
+        var overdueChore = A.Chore().WithPoints(2).WithCadenceDays(7).Build();
+        freshChore.Complete(seedMember, now.AddDays(-2));   // 29% -> Fresh
+        dueSoonChore.Complete(seedMember, now.AddDays(-6)); // 86% -> Due Soon
+        overdueChore.Complete(seedMember, now.AddDays(-8)); // 114% -> Overdue
+        await _factory.Seed(freshChore, dueSoonChore, overdueChore);
+
+        // Act
+        var list = (await client.GetFromJsonAsync<List<ChoreResponse>>("/api/chores", _jsonOptions))!;
+
+        // Assert
+        list.Single(c => c.Id == freshChore.Id).PointsIfDoneNow.Should().Be(2);
+        list.Single(c => c.Id == dueSoonChore.Id).PointsIfDoneNow.Should().Be(3);
+        list.Single(c => c.Id == overdueChore.Id).PointsIfDoneNow.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task PostCompletion_WhenDueSoon_ShouldAwardOnTimeBonus()
+    {
+        // Arrange: own member so the shared test member's wallet balance isn't affected
+        var client = _factory.CreateAuthenticatedClient("on-time-completer-" + Guid.NewGuid());
+        var seedMember = await _factory.Seed(A.Member().Build());
+        var chore = A.Chore().WithPoints(4).WithCadenceDays(7).Build();
+        chore.Complete(seedMember, DateTime.UtcNow.AddDays(-7)); // due today -> Due Soon
+        var choreId = (await _factory.Seed(chore)).Id;
+
+        // Act
+        var response = await client.PostAsync($"/api/chores/{choreId}/completion", null);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.Content.ReadFromJsonAsync<CompleteChoreResponse>(_jsonOptions);
+        result!.PointsAwarded.Should().Be(5);
+        result.MemberWalletBalance.Should().Be(5);
+        result.Chore.Urgency.Should().Be("Fresh");
+        result.Chore.PointsIfDoneNow.Should().Be(4);
+    }
+
+    [Fact]
     public async Task PostCompletion_WithUnscheduledChore_ShouldReturnZeroDaysSinceLastDone()
     {
         // Arrange: own member so the shared test member's wallet balance isn't affected

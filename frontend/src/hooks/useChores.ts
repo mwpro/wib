@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/useAuth'
 import {
   completeChoreApi,
@@ -7,7 +7,7 @@ import {
   fetchChores,
   updateChoreApi,
 } from '../api/chores'
-import { queryKeys, useQueryCache, type Rollback } from './queryCache'
+import { queryKeys, useQueryCache, type AwardedPoints, type Rollback } from './queryCache'
 import type {
   ChoreResponse,
   CompleteChoreResponse,
@@ -24,6 +24,18 @@ export function useChores() {
     queryFn: () => fetchChores(auth),
     enabled: isAuthenticated,
   })
+}
+
+/** Points this browser saw awarded per chore; see {@link AwardedPoints}. Never fetched, only written by completions. */
+export function useAwardedPoints() {
+  const queryClient = useQueryClient()
+  return useQuery<AwardedPoints>({
+    queryKey: queryKeys.awardedPoints(),
+    queryFn: () => queryClient.getQueryData<AwardedPoints>(queryKeys.awardedPoints()) ?? {},
+    initialData: {},
+    staleTime: Infinity,
+    gcTime: Infinity,
+  }).data
 }
 
 export function useCompleteChore() {
