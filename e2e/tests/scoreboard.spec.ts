@@ -98,6 +98,18 @@ test.describe('Scoreboard & Activity Stream UI Tests', () => {
     await expect(scoreboard.workShare).toBeVisible()
   })
 
+  test('clicking the already active tab scrolls back to the top', async ({ app, scoreboard, page }) => {
+    await page.setViewportSize({ width: 375, height: 500 })
+    await app.goto('/scoreboard')
+    await expect(scoreboard.lifetimeStats).toBeVisible()
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+    await app.openTab('Kto jest lepszy?')
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  })
+
   test('chore review splits chores into needing improvement and well done, and opens history', async ({ app, backlog, household, scoreboard, page }) => {
     const missed = await household.chore({ title: 'Mycie okien', cadenceDays: 1, createdDaysAgo: 5 })
     const kept = await household.chore({ title: 'Podlewanie', cadenceDays: 7, createdDaysAgo: 3 })
